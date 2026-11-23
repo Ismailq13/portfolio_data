@@ -1,0 +1,167 @@
+-- -- 6.1 subquery query dalam query
+-- -- a) subquery sebagai satu angka scalar baris produk dengan nilai di atas rata rata
+-- select invoice, description, line_total
+-- from retail_clean
+-- where is_product
+-- and line_total>( select avg(line_total)
+-- from retail_clean where is_product and not is_cancelled)
+-- order by line_total desc
+-- limit 10;
+
+-- -- b) subquery sebagai daftar in pelanggan yang pernah melakukan retur
+-- select count(distinct customer_id) as pelanggan_pernah_retur
+-- from retail_clean
+-- where customer_id in (select customer_id from retail_clean where is_cancelled);
+
+-- -- c) jebakan not in dengan null/ kebalikannya pelanggan yg tidak pernah retur
+-- -- versi rawan, kalau subquery mengandung satu saja null hasilnya kosong
+-- select count(distinct customer_id)
+-- from retail_clean
+-- where customer_id not in (select customer_id from retail_clean where is_cancelled);
+-- --versi aman not exists
+-- select count(distinct c.customer_id)
+-- from retail_clean c
+-- where c.customer_id is not null
+-- and not exists (select 1 from retail_clean r where r.customer_id=c.customer_id and r.is_cancelled);
+
+-- -- d) subquery sebagai tabel di from. rata rata nilai per faktur. jumlahkan per faktur baru rata ratakan
+-- select round(avg(nilai_faktur), 2) as rata_rata_nilai_faktur
+-- from (select invoice, sum(line_total) as nilai_faktur
+-- from retail_clean where is_product and not is_cancelled group by invoice) 
+-- AS per_faktur;
+
+-- -- 6.2 cte with subquery yg bisa dibaca
+-- with nilai_faktur as (
+--     select invoice,
+--     date_trunc('month', min(invoice_date))::date as bulan,
+--     sum(line_total) as nilai
+--     from retail_clean
+--     where is_product and not is_cancelled
+--     group by invoice
+-- )
+-- select bulan, count(*) as jumlah_faktur,
+-- round(avg(nilai),2) as rata_rata_nilai
+-- from nilai_faktur
+-- group by bulan
+-- order by bulan;
+
+-- --
+-- with per_pelanggan as (
+--     select customer_id, sum(line_total) as belanja
+--     from retail_clean
+--     where is_product and customer_id is not null
+--     group by customer_id
+-- ),
+-- total as (
+--     select sum(belanja) as semua from per_pelanggan
+-- )
+-- select p.customer_id,
+-- round(p.belanja,2) as belanja,
+-- round(100*p.belanja/t.semua,2) as persen_dari_total
+-- from per_pelanggan p
+-- cross join total t
+-- order by p.belanja desc
+-- limit 10;
+
+-- -- 6.3 window function
+-- -- a) persentase tiap negara terhadap total 
+-- select country, round(sum(line_total),2) as pendapatan,
+-- round(100*sum(line_total)/sum(sum(line_total)) over (),2) as persen
+-- from retail_clean
+-- where is_product
+-- group by country
+-- order by pendapatan desc
+-- limit 10;
+
+-- -- b) partition by dan rangking. tiga produk terlaris di tiap negara
+-- with per_produk as (
+--     select country, stock_code,
+--     max(description) as nama,
+--     sum(line_total) as pendapatan
+--     from retail_clean
+--     where is_product and not is_cancelled
+--     group by country, stock_code
+-- ),
+-- berperingkat as (
+--     select *,
+--     row_number() over (partition by country order by pendapatan desc) as urutan from per_produk
+-- )
+-- select country, urutan, stock_code, nama, round(pendapatan,2) 
+-- as pendapatan
+-- from berperingkat
+-- where urutan <= 3
+-- order by country, urutan;
+
+-- select nama, skor,
+-- row_number() over (order by skor desc) as row_number,
+-- rank() over (order by skor desc ) as rank,
+-- dense_rank() over (order by skor desc ) as dense_rank
+-- from (values ('A',100), ('B',90), ('C',90), ('D',80)) AS t(nama,skor);
+
+-- -- c) total berjalan, bulan sebelumnya, dan rata rata bergerak
+-- with bulanan as (
+--     select date_trunc('month', invoice_date)::date as bulan,
+--     sum(line_total) as pendapatan
+--     from retail_clean
+--     where is_product
+--     group by 1
+-- )
+-- select bulan,
+-- round(pendapatan, 2) as pendapatan,
+-- round(sum(pendapatan) over (order by bulan), 2) as kumulatif,
+-- round(lag(pendapatan) over (order by bulan),2) as bulan_lalu,
+-- round(100*(pendapatan-lag(pendapatan) over (order by bulan))/ nullif(lag(pendapatan) over (order by bulan), 0), 1) as pertumbuhan_persen,
+-- round(avg(pendapatan) over (order by bulan rows between 2 preceding and current row),2) as rata_rata_3_bulan
+-- from bulanan
+-- order by bulan;
+
+-- -- 6.4 view simpan query sebagai tabel virtual
+-- create view v_baris_produk as 
+-- select bf.line_id,
+-- f.invoice,
+-- f.invoice_date,
+-- date_trunc('month', f.invoice_date)::date as bulan,
+-- f.customer_id,
+-- bf.stock_code,
+-- p.description,
+-- bf.quantity,
+-- bf.price,
+-- bf.line_total,
+-- f.is_cancelled
+-- from baris_faktur bf
+-- join faktur f on f.invoice = bf.invoice
+-- join produk p on p.stock_code = bf.stock_code
+-- where p.is_product;
+
+-- select bulan, round(sum(line_total),2) as pendapatan_bersih
+-- from v_baris_produk
+-- group by bulan
+-- order by bulan;
+
+-- create materialized view mv_pendapatan_bulanan as select bulan,
+-- count(distinct invoice) filter (where not is_cancelled) as jumlah_faktur,
+-- round(sum(line_total),2) 
+-- as pendapatan_bersih
+-- from v_baris_produk
+-- group by bulan;
+-- -- setelah data sumber berubah
+-- refresh materialized view mv_pendapatan_bulanan;
+
+-- -- 6.5 index kenapa query bisa cepat atau lambat
+-- explain analyze
+-- select *
+-- from baris_faktur
+-- where invoice = '489434';
+
+-- create index idx_baris_faktur_invoice on baris_faktur (invoice);
+-- create index idx_baris_faktur_stock on baris_faktur (stock_code);
+-- create index idx_faktur_customer on faktur (customer_id);
+-- create index idx_faktur_date on faktur (invoice_date);
+-- analyze;
+
+-- explain analyze
+-- select *
+-- from baris_faktur
+-- where invoice = '489434';
+
+-- lat
