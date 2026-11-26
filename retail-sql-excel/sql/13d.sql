@@ -1,0 +1,49 @@
+-- -- 13d.1 ambil ratusan sampel acak sekaligus
+-- select setseed(0.42);
+-- create temp table sampel_rata as 
+-- with acak as (
+--     select nilai_faktur,
+--     row_number() over (order by random()) as urutan
+--     from v_faktur_ringkas
+--     where not is_cancelled
+-- ),
+-- dikelompokkan as (
+--     select (urutan-1)/30 as sampel, nilai_faktur
+--     from acak
+-- )
+-- select sampel, avg(nilai_faktur) as rata_sampel
+-- from dikelompokkan
+-- group by sampel
+-- having count(*) = 30;
+
+-- -- 13d.2 bandingkan dengan populasi
+-- select count(*) as banyak_sampel,
+-- round(avg(rata_sampel),2) as rata_dari_rata_sampel,
+-- round(stddev_samp(rata_sampel),2) as sd_rata_sampel
+-- from sampel_rata;
+-- select round(avg(nilai_faktur),2) as mu,
+-- round(stddev_samp(nilai_faktur)/sqrt(30::numeric),2) as sigma_per_akar_n
+-- from v_faktur_ringkas
+-- where not is_cancelled;
+
+-- -- 13d.3 bentuk rata-rata sampel
+-- with s as (
+--     select avg(rata_sampel) as m, stddev_samp(rata_sampel) as sd from sampel_rata
+-- )
+-- select WIDTH_BUCKET(rata_sampel, m-3*sd, m+3*sd, 12) as kelas,
+-- round(min(rata_sampel)) as dari,
+-- round(max(rata_sampel)) as sampai,
+-- count(*) as frekuensi,
+-- repeat('#',(100*count(*)/sum(count(*)) over())::int) as batang
+-- from sampel_rata
+-- cross join s
+-- group by 1
+-- order by 1;
+
+-- WITH s AS (
+--     SELECT AVG(rata_sampel) AS m, STDDEV_SAMP(rata_sampel) AS sd FROM sampel_rata
+-- )
+-- SELECT ROUND(AVG(CASE WHEN ABS(rata_sampel - m) <= sd     THEN 1 ELSE 0 END), 3) AS dalam_1sd,
+--        ROUND(AVG(CASE WHEN ABS(rata_sampel - m) <= 2 * sd THEN 1 ELSE 0 END), 3) AS dalam_2sd
+-- FROM sampel_rata
+-- CROSS JOIN s;

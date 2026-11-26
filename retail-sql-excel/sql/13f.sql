@@ -1,0 +1,122 @@
+-- -- -- 13f.1 
+-- -- setiap uji hipotesis mengikuti lima langkah yg sama
+-- -- 1. hipotesis nol H0 anggapan tidak ada apa-apa misalnya tingkat retur uk=luar uk
+-- -- 2. hipotesis alternatif H1 yg ingin dibuktikan misalnya tingkat retur uk != luar uk bisa dua sisi != atau satu sisi > atau <
+-- -- 3. taraf signifikansi alfa batas risiko salah menolak H0 yg kita terima biasanya 0,05 ditentukan sebelum melihat data
+-- -- 4. statistik uji dan p-value: hitung seberapa jauh udata menyimpang dari H0. p-value adalah peluang mendapat hasil sejauh ini atau lebih jauh kalau H0 benar
+-- -- 5. keputusan: kalau p-value < alfa, tlak H0 bukti cukup. kalau tidak, gagal menolak H0. gagal menolak bukan berarti H0 terbukti benar artinya bukti belum cukup
+-- -- Dua jenis kesalahan yg mungkin terjadi
+-- --             H0 sebenarnya benar                         H0 sebenarnya salah
+-- -- - Tolak H0  galat tipe I alarm palsu peluangnya alfa    keputusan benar peluangnya disebut power 1-beta
+-- -- - gagal menolak H0 keputusan benar                      galat tipe II perbedaan nyata terlewat, peluangnya beta
+-- -- Dalam bahasa A/B test: galat tipe I=merilis fitur baru yg sebenarnya tidak lebih baik; galat tipe II=membuang fitur yg sebenarnya lebih baik
+
+-- -- 13f.2 uji satu proporsi apakah retur melebihi target 2%
+-- -- anggap manajemen punya target tingkat retur paling tinggi 2%.
+-- -- H0: p=0,02;
+-- -- H1: p>0,02 (satu sisi karena yg dikhawatirkan hanya kalau melebihi)
+-- with d as (
+--     select count(*)::numeric as n,
+--     count(*) filter (where is_cancelled)::numeric/count(*) as p_topi
+--     from v_faktur_ringkas
+-- )
+-- select n,
+--     round(p_topi,4) as p_topi,
+--     round((p_topi-0.02)/sqrt(0.02*0.98/n),3) as z,
+--     round((erfc(((p_topi-0.02)/sqrt(0.02*0.98/n))::float8/sqrt(2))/2)::numeric,4)
+
+-- as p_value_satu_sisi
+-- from d;
+
+-- -- 13f.3 uji dua proporsi retur uk vs luar uk
+-- -- H0: puk=pluar;
+-- -- H1: puk!=pluar
+-- with g as (
+--     select case when country = 'United Kingdom' then 'UK' else 'Luar UK' end as pasar,
+--     count(*)::numeric as n,
+--     count(*) filter (where is_cancelled)::numeric as x
+--     from v_faktur_ringkas
+--     group by 1
+-- ),
+-- d as (
+--     select u.x as x1, u.n as n1, l.x as x2, l.n as n2
+--     from g u, g l
+--     where u.pasar = 'UK' and l.pasar='Luar UK'
+-- ),
+-- z as (
+--     select x1/n1 as p1,x2/n2 as p2, (x1+x2)/(n1+n2) as p_gabungan, n1, n2
+--     from d
+-- )
+-- select round(p1,4) as p_uk,
+--     round(p2,4) as p_luar,
+--     round(p_gabungan,4) as p_gabungan,
+--     round((p1-p2)/sqrt(p_gabungan*(1-p_gabungan)*(1/n1+1/n2)),3) as z,
+--     round(erfc(abs((p1-p2)/sqrt(p_gabungan*(1-p_gabungan)*(1/n1+1/n2)))::float8/sqrt(2))::numeric,4) as p_value_dua_sisi
+--     from z;
+
+-- -- 13F.4 UJI DUA rata-rata uji t welch jerman prancis
+-- with x as (
+--     select country, ln(nilai_faktur) as v
+--     from v_faktur_ringkas
+--     where not is_cancelled and country in ('Germany', 'France')
+-- ),
+-- s as (
+--     select country, 
+--            count(*)::numeric as n,
+--            avg(v)::numeric as m,
+--            var_samp(v)::numeric as var
+--            from x
+--            group by country
+-- ),
+-- d as (
+--     select g.n as n1, g.m as m1, g.var as v1, f.n as n2, f.m as m2, f.var as v2
+--     from s g, s f
+--     where g.country='Germany' and f.country='France'
+-- )
+-- select round(m1,3) as rata_log_de,
+--        round(m2,3) as rata_log_fr,
+--        round((m1-m2)/sqrt(v1/n1 + v2/n2),3) as t,
+--        round(power(v1/n1+v2/n2,2)/(power(v1/n1,2)/(n1-1)+power(v2/n2,2)/(n2-1)),1) as df_welch
+--        from d;
+
+-- -- 13f.5 uji chi square kebebasan segmen rfm vs retur
+-- -- apakah retur dan negara asal saling bebas
+-- with obs as (
+--     select case when country='United Kingdom' then 'UK' else 'Luar UK' end as pasar,
+--     is_cancelled,
+--     count(*)::numeric as o
+--     from v_faktur_ringkas
+--     group by 1,2 
+-- ),
+-- tot as (
+--     select pasar, is_cancelled, o,
+--     sum(o) over (partition by pasar) as baris,
+--     sum(o) over (partition by is_cancelled) as kolom,
+--     sum(o) over () as n
+--     from obs
+-- )
+-- select pasar, is_cancelled, o as teramati,
+-- round(baris*kolom/n,1) as harapan,
+-- round(power(o-baris*kolom/n,2)/(baris*kolom/n),3) as sumbangan_chi2
+-- from tot
+-- order by 1,2;
+
+-- with t as (
+--     select r.segmen, f.is_cancelled
+--     from v_faktur_ringkas f
+--     join v_rfm r on r.customer_id=f.customer_id
+-- ),
+-- obs as (
+--     select segmen, is_cancelled, count(*)::numeric as o from t group by 1,2
+-- ),
+-- tot as (
+--     select segmen, o, 
+--     sum(o) over (partition by segmen) as baris,
+--     sum(o) over (partition by is_cancelled) as kolom,
+--     sum(o) over () as n
+--     from obs 
+-- )
+-- select round(sum(power(o-baris*kolom/n,2)/(baris*kolom/n)),3) as chi_kuadrat,
+-- count(distinct segmen) as banyak_segmen,
+-- round(min(baris*kolom/n),1) as harapan_terkecil
+-- from tot;

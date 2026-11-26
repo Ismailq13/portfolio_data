@@ -1,0 +1,82 @@
+-- -- 13e.1 selang kepercayaan untuk rata-rata
+-- select setseed(0.42);
+
+-- drop table if exists sampel_ci;
+-- create temp tablE sampel_ci as
+-- with acak as (
+--     select nilai_faktur,
+--     row_number() over (order by random()) as urutan
+--     from v_faktur_ringkas
+--     where not is_cancelled
+-- ),
+-- dikelompokkan as (
+--     select (urutan-1)/30 as sampel, nilai_faktur from acak
+-- )
+-- select sampel,
+-- avg(nilai_faktur) as rata,
+-- stddev_samp(nilai_faktur) as sd,
+-- count(*) as n
+-- from dikelompokkan
+-- group by sampel
+-- having count(*)=30;
+-- --hanya punya sampel nomor 0. selang kepercayaan 95%
+-- select sampel,
+-- round(rata,2) as rata,
+-- round(sd,2) as sd,
+-- round(rata-2.045*sd/sqrt(n::numeric),2) as batas_atas
+-- from sampel_ci
+-- where sampel=0;
+
+-- -- 13e.2 arti 95%
+-- with mu as(
+--     select avg(nilai_faktur) as mu from v_faktur_ringkas where not is_cancelled
+-- )
+-- select count(*) as banyak_selang,
+-- sum(case when mu.mu between rata - 2.045*sd/sqrt(n::numeric) and rata+2.045*sd/sqrt(n::numeric) then 1 else 0 end) as memuat_mu,
+-- round(avg(case when mu.mu between rata-2.045*sd/sqrt(n::numeric) and rata+2.045*sd/sqrt(n::numeric) then 1 else 0 end),3) as proporsi
+-- from sampel_ci
+-- cross join mu;
+
+-- -- 13e.3 selang kepercayaaan untuk proporsi
+-- with p as (
+--     select count(*)::numeric as n,
+--     count(*) filter (where is_cancelled)::numeric/count(*) as p
+--     from v_faktur_ringkas
+-- )
+-- select n,
+-- round(p,4) as p_topi,
+-- round(sqrt(p*(1-p)/n),5) as galat_baku,
+-- round(p-1.96*sqrt(p*(1-p)/n),4) as batas_bawah,
+-- round(p+1.96*sqrt(p*(1-p)/n),4) as batas_atas
+-- from p;
+
+-- -- 13e.4 selang kepercayaan untuk dua proporsi
+-- with g as (
+--     select case when country = 'United Kingdom' then 'UK' else 'Luar UK' end as pasar,
+--     count(*)::numeric as n,
+--     count(*) as p
+--     from v_faktur_ringkas
+--     group by 1
+-- ),
+-- d as (
+--     select u.p as p1, u.n as n1, l.p as p2, l.n as n2
+--     from g u, g l
+--     where u.pasar = 'UK' and l.pasar='Luar UK'
+-- )
+-- select round(p1,4) as p_uk,
+-- round(p2,4) as p_luar,
+-- round(p1-p2,4) as selisih,
+-- round((p1-p2)-1.96*sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2),4) as batas_bawah,
+-- round((p1-p2)+1.96*sqrt(p1*(1-p1)/n1+p2*(1-p2)/n2),4) as batas_atas
+-- from d;
+
+-- -- 13e.5 selang untuk nilai faktur khas dengan log
+-- with x as (
+--     select ln(nilai_faktur) as v
+--     from v_faktur_ringkas
+--     where not is_cancelled and country='Germany'
+-- )
+-- select count(*) as n,
+-- round(exp(avg(v)-1.96*stddev_samp(v)/sqrt(count(*)))::numeric,2) as tengah_gbp,
+-- round(exp(avg(v)+1.96*stddev_samp(v)/sqrt(count(*)))::numeric,2) as atas_gbp
+-- from x;

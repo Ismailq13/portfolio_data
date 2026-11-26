@@ -1,0 +1,34 @@
+-- -- 13i statistika bayesian memperbarui keyakinan dengan data
+-- -- pertanyaan bisnis daftar tingkat retur per negara menunjukkan sebuah negara kecil dengan tingkat retur 0% 0 retur dari 12 faktur dan negara lain 25% 3 dari 12 apakah masuk akal menyebut negara pertama terbaik dna negara kedua terburuk
+-- -- rasanya tidak datanya terlalu sedikit. bayes memberi cara menggabungkan pengetahuan awal tingkat retur toko ini biasanya 2% dengan data baru dari negara itu.
+-- -- konsep dalam stat klasik parameter seperti p dianggap angka yg tidak diketahui.
+-- -- dalam stat bayesian ketidakpastian tentang p dinyatakan sebagai distribusi
+-- -- prior pi keyakinan tentang p sebelum melihat data
+-- -- likelihood seberapa mungkin data yg teramati untuk tiap nilai p
+-- -- posterior p keyakinan sesudah melihat data dihitung dengan aturan bayes posterior ~ likelihood*prior
+-- -- untuk proporsi pasangan yg sangat praktis adalah prior beta alfa , beta
+-- -- kalau priornya beta alfa ,beta lalu teramati x retur dari n faktur, posteriornya juga beta
+
+-- -- 13i.1 tingkat retur per negara versi bayesian
+-- with semua as (
+--     select count(*) filter (where is_cancelled)::numeric/count(*) as p0
+--     from v_faktur_ringkas
+-- ),
+-- prior as (
+--     select 100*p0 as a, 100*(1-p0) as b from semua
+-- ),
+-- negara as (
+--     select country, count(*) as n,
+--     count(*) filter (where is_cancelled) as x
+--     from v_faktur_ringkas
+--     group by country
+-- )
+-- select country, n, x,
+-- round(x::numeric/n,4) as p_mentah,
+-- round((a+x)/(a+b+n),4) as p_posterior,
+-- round(a+x,2) as alpha_post,
+-- round(b+n-x,2) as beta_post
+-- from negara
+-- cross join prior
+-- order by n asc
+-- limit 15;

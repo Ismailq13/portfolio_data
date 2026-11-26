@@ -1,0 +1,85 @@
+-- -- 13h anova dan uji nonparametrik membandingkan banyak kelompok dan kalau datanya tidak normal
+-- WITH x AS (
+--     SELECT country, LN(nilai_faktur) AS v
+--     FROM v_faktur_ringkas
+--     WHERE NOT is_cancelled
+--       AND country IN ('United Kingdom', 'Germany', 'France', 'Ireland', 'Netherlands')
+-- ),
+-- g AS (
+--     SELECT country, COUNT(*) AS n, AVG(v) AS m, VAR_SAMP(v) AS s2
+--     FROM x
+--     GROUP BY country
+-- ),
+-- t AS (
+--     SELECT AVG(v) AS rata_total, COUNT(*) AS n_total FROM x
+-- )
+-- SELECT COUNT(*)      AS k,
+--        MAX(n_total)  AS n_total,
+--        ROUND(SUM(g.n * POWER(g.m - t.rata_total, 2))::numeric, 2) AS jk_antar,
+--        ROUND(SUM((g.n - 1) * g.s2)::numeric, 2)                   AS jk_dalam,
+--        ROUND(((SUM(g.n * POWER(g.m - t.rata_total, 2)) / (COUNT(*) - 1))
+--             / (SUM((g.n - 1) * g.s2) / (MAX(n_total) - COUNT(*))))::numeric, 3) AS f
+-- FROM g
+-- CROSS JOIN t;
+
+-- -- H0: semua rata-rata log sama;
+-- -- H1: minimal ada satu yang berbeda.
+
+-- -- kalau anova signifikan ia tidak memberi tahu negara mana yg berbeda langkah berikutnya adalah perbandingan berganda, misalnya uji tukey yg membandingkan semua pasangan sambil menjaga peluang alarm palsu tetap 5%
+-- -- excel. excel tidak punya tukey bawaan ; cara sederhana adalah uji t welch per pasangan dengan koreksi bonferroni
+-- -- syarat anova data tiap kelompok mendekati normal dan variansnya kurang lebih sama.
+
+-- -- 13h.2 kalau tidak mau mengandaikan normal uji wilcoxon rank sum
+-- -- transformasi log membantu tetapi kadang datanya tetap tidak normal, atau uji yg sama sekali tidak bergantung pada bentuk distribusi.
+-- -- uji nonparametrik bekerja dengan peringkat bukan nilai aslinya sehingga kebal pencilan
+-- with x as (
+--     select country, nilai_faktur as v
+--     from v_faktur_ringkas
+--     where not is_cancelled and country in ('Germany', 'France')
+
+-- ),
+-- r as (
+--     select country, v, row_number() over (order by v) as rn from x
+-- ),
+-- r2 as (
+--     select country, avg(rn) over (partition by v) as peringkat from r
+-- ),
+-- s as (
+--     select sum(peringkat) filter (where country='Germany') as w1,
+--     count(*) filter (where country='Germany')::numeric as n1,
+--     count(*) filter (where country='France')::numeric as n2
+--     from r2
+-- )
+-- select n1,n2,
+-- rounD(w1,1) as w1,
+-- round(w1-n1*(n1+1)/2,1) as u1,
+-- round(n1*n2/2,1) as u_harapan,
+-- round((w1-n1*(n1+1)/2-n1*n2/2)/sqrt(n1*n2*(n1+n2+1)/12),3) as z,
+-- round(erfc(abs((w1-n1*(n1+1)/2-n1*n2/2)/sqrt(n1*n2*(n1+n2+1)/12))::float8/sqrt(2))::numeric,4) as p_value_dua_sisi
+-- from s;
+
+-- -- 13h.3 versi nonparametrik anova kruskal-wallis
+-- with x as (
+--     select country, nilai_faktur as v
+--     from v_faktur_ringkas
+--     where not is_cancelled and country in ('United Kingdom', 'Germany','France','Ireland','Netherlands')
+-- ),
+-- r as (
+--     select country, v, row_number() over (order by v) as rn from x
+
+-- ),
+-- r2 as (
+--     select country, avg(rn) over (partition by v) as peringkat from r
+-- ),
+-- g as (
+--     select country, count(*)::numeric as n, sum(peringkat) as r_jumlah
+--     from r2
+--     group by country
+-- ),
+-- t as (
+--     select sum(n) as n_total, count(*) as k from g
+-- )
+-- select max(k) as k,
+-- round(12/(max(n_total)*(max(n_total)+1))*sum(power(r_jumlah,2)/n)-3*(max(n_total)+1),3) as h
+-- from g
+-- cross join t;

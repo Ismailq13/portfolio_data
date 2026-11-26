@@ -1,0 +1,94 @@
+-- -- 13c.1 binomial dari 20 faktur berapa yg retur
+-- with p as (
+--     select count(*) filter (where is_cancelled)::numeric/count(*) as p
+--     from v_faktur_ringkas
+-- ),
+-- k as (
+--     select generate_series(0,5) as k
+-- )
+-- select k,
+-- round(factorial(20)/(factorial(k)*factorial(20-k))*power(p,k)*power(1-p,20-k),4) as peluang
+-- from k
+-- cross join p
+-- order by k;
+
+-- -- 13c.2 pisson banyaknya retur per hari
+-- --rata rata dan varians retur per hari
+-- with harian as (
+--     select invoice_date::date as hari,
+--     count(*) filter (where is_cancelled) as retur
+--     from v_faktur_ringkas
+--     group by 1
+-- )
+-- select round(avg(retur),3) as lambda,
+-- round(var_samp(retur),3) as varians,
+-- count(*) as n_hari
+-- from harian;
+
+-- -- bandingkan banyaknya hari yg teramati dengan yg diharapkan model poisson
+-- with harian as (
+--     select invoice_date::date as hari,
+--     count(*) filter (where is_cancelled) as retur
+--     from v_faktur_ringkas
+--     group by 1
+-- ),
+-- lam as (
+--     select avg(retur) as lambda, count(*) as n_hari from harian
+-- ),
+-- obs as (
+--     select retur as k, count(*) as hari_teramati from harian
+--     group by retur 
+-- )
+-- select o.k,
+-- o.hari_teramati,
+-- round(l.n_hari*exp(-l.lambda)*power(l.lambda,o.k)/factorial(o.k),1) as hari_harapan_poisson
+-- from obs o
+-- cross join lam l
+-- order by o.k;
+
+-- -- 13c.3 normal apakah nilai faktur bell shaped
+-- with s as (
+--     select avg(nilai_faktur) as m, stddev_samp(nilai_faktur) as sd
+--     from v_faktur_ringkas
+--     where not is_cancelled
+-- )
+-- select round(avg(case when abs(nilai_faktur-m)<=sd then 1 else 0 end),3) as dalam_1sd,
+-- round(avg(case when abs(nilai_faktur-m)<=2*sd then 1 else 0 end),3) as dalam_2sd,
+-- round(avg(case when abs(nilai_faktur-m)<=3*sd then 1 else 0 end),3) as dalam_3sd,
+-- ROUND(AVG(CASE WHEN nilai_faktur < m - sd           THEN 1 ELSE 0 END), 3) AS di_bawah_m_kurang_1sd
+-- from v_faktur_ringkas
+-- cross join s
+-- where not is_cancelled;
+
+-- -- 13c.4 logaritma
+-- WITH x AS (
+--     SELECT LN(nilai_faktur) AS v
+--     FROM v_faktur_ringkas
+--     WHERE NOT is_cancelled
+-- ),
+-- s AS (
+--     SELECT AVG(v) AS m, STDDEV_SAMP(v) AS sd FROM x
+-- )
+-- SELECT ROUND(m::numeric, 3)  AS rata_log,
+--        ROUND(sd::numeric, 3) AS sd_log,
+--        ROUND(AVG(CASE WHEN ABS(v - m) <= sd     THEN 1 ELSE 0 END), 3) AS dalam_1sd,
+--        ROUND(AVG(CASE WHEN ABS(v - m) <= 2 * sd THEN 1 ELSE 0 END), 3) AS dalam_2sd,
+--        ROUND(AVG(CASE WHEN ABS(v - m) <= 3 * sd THEN 1 ELSE 0 END), 3) AS dalam_3sd
+-- FROM x
+-- CROSS JOIN s
+-- GROUP BY m, sd;
+
+-- -- 13c.5 skor z seberapa tidak biasa sebuah faktur
+-- with x as (
+--     select invoice, nilai_faktur, ln(nilai_faktur) as v
+--     from v_faktur_ringkas
+--     where not is_cancelled
+-- ),
+-- s as (
+--     select avg(v) as m, stddev_samp(v) as sd from x
+-- )
+-- select invoice, nilai_faktur, round(((v-m)/sd)::numeric,2) as skor_z
+-- from x
+-- cross join s
+-- order by skor_z desc
+-- limit 5;
