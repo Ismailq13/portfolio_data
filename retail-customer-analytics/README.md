@@ -9,7 +9,8 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 
 - [x] Fase 0 — Setup & kenalan dengan data
 - [x] Fase 1 — Membersihkan data
-- [ ] Fase 2 — EDA & visualisasi
+- [x] Fase 2 — EDA & visualisasi
+- [ ] Fase 3 — Statistik inferensial
 
 ## Cara menjalankan
 
@@ -56,3 +57,16 @@ Baris tanpa customer_id (...% baris, ...% nilai) tetap ada di clean_lines untuk 
 | customers    | 1 pelanggan                 | 5,838        |
 
 Validasi: total revenue sama di tingkat baris, nota, dan pelanggan (tidak ada fan-out). ...% pelanggan belanja lebih dari sekali.
+
+## Temuan utama
+
+- Penjualan musiman, memuncak di ... (...x bulan biasa).
+- 20% pelanggan teratas menyumbang ...% penjualan; ...% pelanggan hanya belanja sekali.
+- Pelanggan yang kembali biasanya kembali dalam ... hari; batas "mulai hilang" ditetapkan 90 hari.
+- Pelanggan yang pertama datang di musim ramai: ...% kembali dalam 90 hari, dibanding ...% di luar musim (diuji di Fase 3).
+
+![Penjualan bulanan](reports/figures/01_penjualan_bulanan.png)
+![Kurva Pareto](reports/figures/07_pareto.png)
+![Jarak antar belanja](reports/figures/09_jarak_belanja.png)
+
+Catatan metode: nilai pelanggan sangat miring, sehingga dipakai median dan skala log. Pelanggan bernilai sangat besar tidak dibuang karena merupakan grosir sungguhan.
