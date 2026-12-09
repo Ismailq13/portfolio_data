@@ -11,6 +11,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 - [x] Fase 1 — Membersihkan data
 - [x] Fase 2 — EDA & visualisasi
 - [x] Fase 3 — Statistik inferensial
+- [x] Fase 4 — Regresi & confounding
 
 ## Cara menjalankan
 
@@ -18,6 +19,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 2. Download `online_retail_II.xlsx` dari link di atas ke `data/raw/`
 3. Buka `notebooks/00_kenalan_data.ipynb`, jalankan **Run All**
 4. Jalankan notebooks/01_bersihkan_data.ipynb (Run All)
+5. Jalankan notebooks/04_regresi.ipynb (Run All)
 
 ## Temuan awal tentang data
 
@@ -76,3 +78,8 @@ Catatan metode: nilai pelanggan sangat miring, sehingga dipakai median dan skala
 - Pelanggan luar Inggris belanja lebih besar per nota: median £416 vs £294 (CI 95% selisih £107–£142, p < 0,001).
 - Pelanggan yang pertama belanja di musim ramai (Sep–Des) lebih jarang kembali dalam 90 hari: 38,7% vs 45,1% (p = 0,0003).
 - Pelanggan di bulan pertama data (Des 2009) dikeluarkan karena kebanyakan pelanggan lama, bukan pelanggan baru.
+
+## Temuan regresi (Fase 4)
+
+- Pelanggan yang pernah membatalkan terlihat 2,5x lebih mungkin aktif, tetapi efek ini hilang (OR 0,97, p = 0,75) setelah frekuensi belanja dikontrol. Frekuensi adalah confounder.
+- Pada frekuensi yang sama, pelanggan luar Inggris belanja sekitar 63% lebih banyak.
