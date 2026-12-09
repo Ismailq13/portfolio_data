@@ -10,7 +10,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 - [x] Fase 0 — Setup & kenalan dengan data
 - [x] Fase 1 — Membersihkan data
 - [x] Fase 2 — EDA & visualisasi
-- [ ] Fase 3 — Statistik inferensial
+- [x] Fase 3 — Statistik inferensial
 
 ## Cara menjalankan
 
@@ -70,3 +70,9 @@ Validasi: total revenue sama di tingkat baris, nota, dan pelanggan (tidak ada fa
 ![Jarak antar belanja](reports/figures/09_jarak_belanja.png)
 
 Catatan metode: nilai pelanggan sangat miring, sehingga dipakai median dan skala log. Pelanggan bernilai sangat besar tidak dibuang karena merupakan grosir sungguhan.
+
+## Temuan uji statistik (Fase 3)
+
+- Pelanggan luar Inggris belanja lebih besar per nota: median £416 vs £294 (CI 95% selisih £107–£142, p < 0,001).
+- Pelanggan yang pertama belanja di musim ramai (Sep–Des) lebih jarang kembali dalam 90 hari: 38,7% vs 45,1% (p = 0,0003).
+- Pelanggan di bulan pertama data (Des 2009) dikeluarkan karena kebanyakan pelanggan lama, bukan pelanggan baru.
