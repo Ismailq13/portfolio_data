@@ -13,6 +13,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 - [x] Fase 3 — Statistik inferensial
 - [x] Fase 4 — Regresi & confounding
 - [x] Fase 5 — Model prediksi
+- [x] Fase 6 — Customer analytics
 
 ## Cara menjalankan
 
@@ -24,6 +25,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 6.
 7. Jalankan notebooks/04_regresi.ipynb (Run All)
 8. Jalankan notebooks/05_model_prediksi.ipynb (Run All)
+9. Jalankan notebooks/06_customer_analytics.ipynb (Run All)
 
 ## Temuan awal tentang data
 
@@ -87,3 +89,9 @@ Catatan metode: nilai pelanggan sangat miring, sehingga dipakai median dan skala
 
 - Pelanggan yang pernah membatalkan terlihat 2,5x lebih mungkin aktif, tetapi efek ini hilang (OR 0,97, p = 0,75) setelah frekuensi belanja dikontrol. Frekuensi adalah confounder.
 - Pada frekuensi yang sama, pelanggan luar Inggris belanja sekitar 63% lebih banyak.
+
+## Customer analytics (Fase 6)
+
+- 4 segmen dari RFM + K-Means: Juara (20% pelanggan, 73,5% penjualan), Baru/berkembang, Berisiko (1.438 pelanggan, 16,3% penjualan), Hilang.
+- Retensi bulan berikutnya rata-rata ~20%; semua kohort naik di November.
+- Market basket: barang satu seri paling sering dibeli bersamaan (lift hingga 54).
