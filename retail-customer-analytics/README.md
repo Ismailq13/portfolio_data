@@ -1,5 +1,22 @@
 # Retail Customer Analytics
 
+## Ringkasan eksekutif
+
+**Masalah:** toko online grosir di Inggris (1 juta baris transaksi, 2009–2011) ingin tahu siapa pelanggan terbaiknya dan berapa yang hilang setiap tahun.
+
+**Temuan utama:**
+
+1. 20% pelanggan (segmen Juara) menyumbang 73,5% penjualan.
+2. Hanya sekitar 20% pelanggan baru yang belanja lagi di bulan berikutnya; pembeli pertama di musim liburan paling sulit dipertahankan (38,7% vs 45,1% kembali dalam 90 hari, p = 0,0003).
+3. Pelanggan yang pernah membatalkan pesanan tidak lebih setia; kesan itu muncul karena mereka lebih sering belanja (confounding).
+4. Model regresi logistik menebak pelanggan yang kembali dalam 90 hari dengan AUC 0,795, tanpa data masa depan.
+
+**Rekomendasi:** hubungi sekitar 3.000 pelanggan berisiko (nilai 90 hari sekitar £435 ribu). Dengan biaya £2 per orang dan tambahan 5–15% yang kembali, simulasi memperkirakan keuntungan bersih £17–58 ribu per kampanye.
+
+**Batasan:** data dari satu toko; pembatalan sebagian tidak tercocokkan; model dilatih di musim sepi sehingga cenderung pesimis.
+
+**Dashboard:** `streamlit run src/app.py`
+
 Analisis retensi pelanggan pada 1 juta transaksi toko online barang hadiah asal Inggris (Des 2009 – Des 2011): siapa pelanggan paling bernilai, siapa yang berhenti belanja, dan siapa yang kemungkinan kembali.
 
 Data: Online Retail II, UCI Machine Learning Repository (CC BY 4.0).
@@ -14,6 +31,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 - [x] Fase 4 — Regresi & confounding
 - [x] Fase 5 — Model prediksi
 - [x] Fase 6 — Customer analytics
+- [x] Fase 7 — Dampak bisnis & dashboard
 
 ## Cara menjalankan
 
@@ -26,6 +44,8 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 7. Jalankan notebooks/04_regresi.ipynb (Run All)
 8. Jalankan notebooks/05_model_prediksi.ipynb (Run All)
 9. Jalankan notebooks/06_customer_analytics.ipynb (Run All)
+10. Jalankan notebooks/07_dampak_bisnis.ipynb (Run All)
+11. Buka dashboard: streamlit run src/app.py
 
 ## Temuan awal tentang data
 
