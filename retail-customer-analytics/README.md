@@ -12,6 +12,7 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 - [x] Fase 2 — EDA & visualisasi
 - [x] Fase 3 — Statistik inferensial
 - [x] Fase 4 — Regresi & confounding
+- [x] Fase 5 — Model prediksi
 
 ## Cara menjalankan
 
@@ -19,7 +20,10 @@ https://archive.ics.uci.edu/dataset/502/online+retail+ii
 2. Download `online_retail_II.xlsx` dari link di atas ke `data/raw/`
 3. Buka `notebooks/00_kenalan_data.ipynb`, jalankan **Run All**
 4. Jalankan notebooks/01_bersihkan_data.ipynb (Run All)
-5. Jalankan notebooks/04_regresi.ipynb (Run All)
+5.
+6.
+7. Jalankan notebooks/04_regresi.ipynb (Run All)
+8. Jalankan notebooks/05_model_prediksi.ipynb (Run All)
 
 ## Temuan awal tentang data
 
